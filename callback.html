@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Return to Obsidian</title></head>
+<body><p id="message">Returning to Obsidian. If it does not open, use the button.</p><a id="open">Open Obsidian</a>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const state = q.get('state') || '';
+  const params = new URLSearchParams();
+  const separator = state.indexOf('~');
+  if (separator >= 0) {
+    try {
+      let encoded = state.slice(separator + 1).replace(/-/g, '+').replace(/_/g, '/');
+      while (encoded.length % 4) encoded += '=';
+      const binary = atob(encoded);
+      const vault = new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
+      if (vault) params.set('vault', vault);
+    } catch (_) { /* GSync can handle a callback without a vault name. */ }
+  }
+  for (const key of ['code', 'state', 'error']) if (q.has(key)) params.set(key, q.get(key));
+  if (!q.has('code') && !q.has('error')) { document.getElementById('message').textContent = 'Start sign-in from GSync in Obsidian.'; document.getElementById('open').hidden = true; return; }
+  const target = 'obsidian://gsync-auth?' + params.toString();
+  document.getElementById('open').href = target;
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => { location.href = target; }, 300);
+})();
+</script></body></html>
